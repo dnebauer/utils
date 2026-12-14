@@ -115,7 +115,7 @@ Numbered list:
 .\" MANPAGE CONTENT
 .\" -----------------------------------------------------------------
 
-.TH "STYLUA" "1" "2025-11-02" "2.3.1" "STYLUA Manual"
+.TH "STYLUA" "1" "2026-12-14" "2.7.0" "STYLUA Manual"
 .SH "NAME"
 \*[self] \- A utility to format Lua code
 .SH "SYNOPSIS"
@@ -136,6 +136,9 @@ Whether to traverse hidden files/directories.
 .TP
 .B "\-c  \-\-check"
 Runs in \(aqcheck\(aq mode.
+Compares a diff between all input files to determine if they are formatted.
+Exits with 0 if all formatting is OK, Exits with 1 if any formatting is
+incorrect, outputting file diffs. Any files input will not be overwritten.
 .TP
 .BI "    \-\-color " "<val>"
 Use colored output. [default: Auto] [possible values: Always, Auto, Never]
@@ -144,9 +147,12 @@ Use colored output. [default: Auto] [possible values: Always, Auto, Never]
 Specify path to
 .I "stylua.toml"
 configuration file.
+If not provided, defaults to looking in the current directory for a
+configuration file.
 .TP
 .BI "\-g  \-\-glob " "<glob>"
 Glob patterns to test against which files to check.
+To ignore a specific glob pattern, begin the glob pattern with \(aq!\(aq
 .TP
 .B "\-h  \-\-help"
 Print help information.
@@ -156,21 +162,25 @@ Run Stylua as a language server (following LSP protocol).
 .TP
 .B "    \-\-no\-editorconfig"
 Disables the EditorConfig feature.
+Has no effect if a stylua.toml configuration file is found.
 .TP
 .BI "    \-\-num\-threads " "<num>"
-The number of threads to use to format files in parallel. [default: 12]
+The number of threads to use to format files in parallel.
+Defaults to the number of logical cores on your system.
+[default: 12]
 .TP
 .BI "    \-\-output\-format " "<format>"
 Configures the diff output when using \(aqcheck\(aq mode.
+This option is ignored if 'check' is not enabled.
 [default: Standard] [possible values: Standard, Unified, Json, Summary]
 .TP
 .BI "    \-\-range\-end " "<byte_offset>"
 An ending range to format files, given as a byte offset from the beginning of
-the file.
+the file. Any content after this value will be ignored.
 .TP
 .BI "    \-\-range\-start " "<byte_offset>"
 A starting range to format files, given as a byte offset from the beginning of
-the file.
+the file. Any content before this value will be ignored.
 .TP
 .B "    \-\-respect\-ignores"
 Respect
@@ -182,10 +192,17 @@ Search parent directories for stylua.toml, if not found in current directory.
 Ignored if
 .I "config_path"
 is provided.
+Keeps searching recursively up the parent directory tree, until the root
+directory is reached. If not found, looks in $XDG_CONFIG_HOME or
+$XDG_CONFIG_HOME/stylua.
+With --respect-ignores, also search parent directories for .styluaignore when
+an explicit path is provided
 .TP
 .BI "    \-\-stdin\-filepath " "<path>"
 Specify the location of the file that is being passed into stdin.
 Ignored if not taking in input from stdin.
+This option is only used to help determine where to find the configuration
+file.
 .TP
 .B "\-v  \-\-verbose"
 Enables verbose output.
@@ -195,6 +212,8 @@ Print version information.
 .TP
 .B "    \-\-verify"
 Verifies the output correctness after formatting.
+Checks the generated AST with the original AST to detect if code correctness
+has changed.
 .SS "FORMATTING OPTIONS"
 .TP
 .BI "\-\-call\-parentheses " "<val>"
